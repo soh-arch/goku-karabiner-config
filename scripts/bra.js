@@ -23,22 +23,25 @@ var SYSTEM = {
   markdown: '見出し、箇条書き、太字、表などの Markdown を積極的に使って、読みやすく構成してください。',
   sameFormat: 'Markdown を使うかプレーンテキストにするかは、元の文章の書式に合わせてください。指示で書式が指定された場合はそちらに従ってください。',
   keepLanguage: '元の文章の言語は変えないでください。翻訳はしないでください。指示で言語が指定された場合はそちらに従ってください。',
-  direction: '翻訳の方向は、元の文章が日本語なら英語、それ以外の言語なら日本語です。指示で別の言語が指定された場合はそちらに従ってください。'
+  direction: '翻訳の方向は、元の文章が日本語なら英語、それ以外の言語なら日本語です。指示で別の言語が指定された場合はそちらに従ってください。',
+  edit: '直してよいのは、書式(改行、段落、句読点)、誤字脱字、文法、不自然な表現だけです。話し言葉のフィラー(えーと、あの など)は、取り除いてかまいません。意味、語の選び方、数字、固有名詞、人名は変えないでください。直し方に自信がない箇所は、そのまま残してください。指示で別の直し方が指定された場合は、そちらに従ってください。'
 };
+
+var FIX = '誤字脱字やフィラーが含まれています。フィラーを除き、web検索を使用し、文脈に合わせて誤字脱字を修正してください。元の文で意味が通る語は、変えないでください。ただし、英語由来の語の表記は、日本語の文章で一般にどちらで書かれるかを基準にしてください。英字表記が一般的な語は英字に、カタカナ表記が定着している語はカタカナのままにしてください。話し言葉の言い回しや文体は、変えないでください。';
 
 var FUNCTIONS = {
   'attach-answer': {title: 'Answer', prompt: '添付の内容に応じて、次のように応答してください。\n\n- 短文や語句の場合: Web検索を用いて解説する\n- 長文のテキストや、それを含むファイルの場合: 要約する。要約の分量は{limit}にする。最も重要な点から順に書き、分量に収まらない細部は省く', limit: {ratio: 1 / 5, max: 400}},
   'attach-translate': {title: 'Translate', prompt: '添付の内容を翻訳してください。'},
-  'attach-format': {title: 'Format', prompt: '添付の内容の書式を整えてください。内容は変えないでください。添付が画像の場合は、画像に含まれるテキストを書き起こしてください。'},
-  'attach-rewrite': {title: 'Rewrite', prompt: '添付の文章を推敲してください。意味は変えずに、より自然で読みやすくしてください。'},
+  'attach-edit': {title: 'Edit', prompt: '添付の文章を整えてください。添付が画像の場合は、画像に含まれるテキストを書き起こしたうえで、整えてください。'},
+  'attach-fix': {title: 'Dictation fix', prompt: '添付は、' + FIX},
   'direct-answer': {title: 'Answer', placeholder: 'Search the web', prompt: '次の質問についてWeb検索して答えてください。\n\n質問: {input}'},
   'direct-translate': {title: 'Translate', placeholder: 'Text to translate', prompt: '次の文章を翻訳してください。\n\n{input}'},
-  'direct-format': {title: 'Format', placeholder: 'Text to format', prompt: '次の文章の書式を整えてください。内容は変えないでください。\n\n{input}'},
-  'direct-rewrite': {title: 'Rewrite', placeholder: 'Text to fix', prompt: '次の文章の誤字脱字、文法、不自然な表現を直してください。\n\n{input}'},
+  'direct-edit': {title: 'Edit', placeholder: 'Text to edit', prompt: '次の文章を整えてください。\n\n{input}'},
+  'direct-fix': {title: 'Dictation fix', placeholder: 'Text to fix', prompt: '次の文章は、' + FIX + '\n\n{input}'},
   'both-answer': {title: 'Answer', placeholder: 'Ask about the attachment', prompt: '添付の内容について、次の質問に答えてください。\n\n質問: {input}'},
   'both-translate': {title: 'Translate', placeholder: 'How to translate', prompt: '次の指示に従って、添付の内容を翻訳してください。\n\n指示: {input}'},
-  'both-format': {title: 'Format', placeholder: 'Shape to format into', prompt: '添付の内容を、次の指定どおりの形に整えてください。\n\n指定: {input}'},
-  'both-rewrite': {title: 'Rewrite', placeholder: 'How to rewrite', prompt: '次の指示に従って、添付の文章を書き直してください。\n\n指示: {input}'}
+  'both-edit': {title: 'Edit', placeholder: 'How to edit', prompt: '次の指示に従って、添付の文章を整えてください。指示にない部分は、元のままにしてください。\n\n指示: {input}'},
+  'both-fix': {title: 'Dictation fix', placeholder: 'Additional notes', prompt: '添付は、' + FIX + '\n\n補足: {input}'}
 };
 
 var ATTACHMENT = {
@@ -49,7 +52,7 @@ var ATTACHMENT = {
 // ---- Pure helpers ----
 
 function parseId(id) {
-  var m = /^(attach|direct|both)-(answer|translate|format|rewrite)$/.exec(id || '');
+  var m = /^(attach|direct|both)-(answer|translate|edit|fix)$/.exec(id || '');
   return m && FUNCTIONS[id] ? {id: id, mode: m[1], purpose: m[2], def: FUNCTIONS[id]} : null;
 }
 
@@ -75,25 +78,24 @@ function buildSystem(fn) {
   if (fn.purpose === 'answer') s.push(SYSTEM.markdown);
   else s.push(SYSTEM.pasteable, SYSTEM.sameFormat);
   if (fn.purpose === 'translate') s.push(SYSTEM.direction);
-  if (fn.purpose === 'format' || fn.purpose === 'rewrite') s.push(SYSTEM.keepLanguage);
+  if (fn.purpose === 'edit') s.push(SYSTEM.edit);
+  if (fn.purpose === 'edit' || fn.purpose === 'fix') s.push(SYSTEM.keepLanguage);
   return s.join('\n');
 }
 
-function usesWeb(fn) {
-  return fn.id === 'direct-answer' || fn.id === 'attach-answer';
+function model(fn) {
+  return fn.purpose === 'fix' ? 'opus' : 'sonnet';
 }
 
 function toolArgs(fn, att) {
-  var tools = [];
-  if (usesWeb(fn)) tools.push('WebSearch', 'WebFetch');
+  var tools = ['WebSearch', 'WebFetch'];
   if (att && att.kind === 'image') tools.push('Read');
-  if (!tools.length) return ['--tools', ''];
   var args = ['--tools', tools.join(','), '--allowedTools', tools.join(',')];
   return att && att.kind === 'image' ? args.concat(['--add-dir', att.dir]) : args;
 }
 
 function claudeArgs(fn, input, att) {
-  return ['-p', buildPrompt(fn, input, att), '--append-system-prompt', buildSystem(fn), '--model', 'sonnet', '--effort', 'low', '--safe-mode', '--strict-mcp-config']
+  return ['-p', buildPrompt(fn, input, att), '--append-system-prompt', buildSystem(fn), '--model', model(fn), '--effort', 'low', '--safe-mode', '--strict-mcp-config']
     .concat(toolArgs(fn, att))
     .concat(['--output-format', 'stream-json', '--verbose', '--include-partial-messages']);
 }
@@ -397,7 +399,6 @@ function run(argv) {
     var env = $.NSProcessInfo.processInfo.environment.mutableCopy;
     var token = keychainToken();
     if (token) env.setObjectForKey(token, 'CLAUDE_CODE_OAUTH_TOKEN');
-    if (!usesWeb(fn)) env.setObjectForKey('1', 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC');
     task.environment = env;
     task.standardInput = $.NSFileHandle.fileHandleWithNullDevice;
     fm.createFileAtPathContentsAttributes(out, $(), $());
