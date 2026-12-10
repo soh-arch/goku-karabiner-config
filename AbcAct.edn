@@ -94,7 +94,7 @@
   :bra          "osascript -l JavaScript /Users/sohta/Documents/Development/Karabiner/scripts/bra.js %s > /dev/null 2>&1 &"
   :clip-save    "mkdir -p ~/.cache/abcact/clips && sleep 0.1 && pbpaste > ~/.cache/abcact/clips/%s"
   :clip-load    "cat ~/.cache/abcact/clips/%s | pbcopy && sleep 0.1"
-  :clip-airdrop "shortcuts run \"AirDrop Clip\"" ;; requires the "AirDrop Clip" Shortcuts.app shortcut, not tracked in this repo (see NOTES.md)
+  :clip-airdrop "shortcuts run \"AirDrop Clip\"" ;; requires the "AirDrop Clip" shortcut, import shortcuts/AirDrop Clip.shortcut
  }
 
  :applications {

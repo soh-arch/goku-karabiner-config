@@ -55,6 +55,10 @@ ln -s /path/to/AbcAct.edn ~/.config/karabiner.edn
 goku
 ```
 
+5. For the AirDrop clipboard action, double-click
+   [`shortcuts/AirDrop Clip.shortcut`](./shortcuts/AirDrop%20Clip.shortcut) to
+   import it into Shortcuts.app. Keep its name: `AbcAct.edn` runs it by name.
+
 The Bra keys run `scripts/bra.js` by an absolute path and call Claude Code at
 `/opt/homebrew/bin/claude`. Change the `:bra` template in `AbcAct.edn` and `CLAUDE`
 in `scripts/bra.js` to match your machine. Other apps the config expects, such as
